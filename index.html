@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sleeper Pick</title>
+<meta name="claude:search" content="Sleeper Pick is a timed anime and manga trivia game where rarer correct answers score more. You get seven prompts with 25 seconds each, in a shared daily set or random practice. It looks like inked manga panels.">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#17151c;--mute:#66616d;--hot:#e0336b;--hot-t:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#131218;--card:#1e1c25;--ink:#f2eff6;--mute:#a7a1b2;--hot:#ff5c8f;--hot-t:#17151c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+h1{font:900 2.4rem/1 Impact,"Arial Narrow",system-ui;letter-spacing:.02em;margin:8px 0;text-transform:uppercase}
+h1 span{color:var(--hot)}
+.panel{background:var(--card);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px;margin:14px 0}
+button,input{font:inherit;border:3px solid var(--ink);padding:12px;width:100%;margin-top:10px;background:var(--card);color:var(--ink)}
+button{font-weight:800;cursor:pointer}button.go{background:var(--hot);color:var(--hot-t)}
+small,.mute{color:var(--mute)}h2{margin:8px 0;font-size:1.35rem}
+#bar{height:10px;border:2px solid var(--ink)}#fill{height:100%;background:var(--hot);width:100%}
+.row{display:flex;justify-content:space-between;gap:8px}
+#sky{position:relative;height:250px;overflow:hidden;border:3px solid var(--ink);color:#fff;transition:background-color 1.6s}
+#tower{position:absolute;left:50%;width:110px;margin-left:-55px;top:0;bottom:0;background:repeating-linear-gradient(#2b2738 0 30px,#4a4460 30px 36px);border:solid #17151c;border-width:0 4px}
+#tower:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 8px,#ffd76a 8px 22px,transparent 22px 36px);mask:repeating-linear-gradient(90deg,transparent 0 18px,#000 18px 32px,transparent 32px 36px);-webkit-mask:repeating-linear-gradient(90deg,transparent 0 18px,#000 18px 32px,transparent 32px 36px)}
+.moving #tower{animation:fall .36s linear infinite}@keyframes fall{to{transform:translateY(36px)}}
+#tower{top:-36px}
+#hero{position:absolute;left:calc(50% + 58px);bottom:36px;width:56px;animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+.moving #hero{animation:dash .2s linear infinite}@keyframes dash{50%{transform:translate(2px,-30px) rotate(-6deg)}}
+#aura{fill:#ff5c8f;opacity:.45;transform-origin:50% 60%;animation:aura .7s ease-in-out infinite alternate}@keyframes aura{to{transform:scale(1.18);opacity:.2}}
+.low #aura{animation-duration:.15s;fill:#ffb000}
+#lines{position:absolute;inset:-100% 0 0;opacity:0;background:repeating-linear-gradient(90deg,transparent 0 23px,#ffffffaa 23px 25px,transparent 25px 61px);mask:repeating-linear-gradient(#000 0 40px,transparent 40px 100px);-webkit-mask:repeating-linear-gradient(#000 0 40px,transparent 40px 100px)}
+.moving #lines{opacity:.8;animation:rush .25s linear infinite}@keyframes rush{to{transform:translateY(100px)}}
+#alt{position:absolute;left:8px;top:6px;font:900 1.7rem Impact,system-ui;text-shadow:2px 2px 0 #000}
+#stars{position:absolute;inset:0;opacity:0;transition:opacity 1.6s;background:radial-gradient(circle,#fff 1.5px,transparent 2px) 0 0/47px 61px,radial-gradient(circle,#fff 1px,transparent 1.5px) 20px 30px/71px 43px}
+#slam{position:absolute;left:0;right:0;top:45px;text-align:center;font:900 2.3rem Impact,system-ui;color:#fff;-webkit-text-stroke:6px #17151c;paint-order:stroke fill;transform:rotate(-7deg)}
+#slam.on{animation:slam .5s .9s both}@keyframes slam{from{transform:scale(3) rotate(-7deg);opacity:0}}
+.gold #slam{color:#ffd23f}.gold{animation:shake .4s .9s 3}@keyframes shake{25%{transform:translate(-5px,3px)}75%{transform:translate(5px,-3px)}}
+#msg{min-height:1.5em;margin:8px 0 0;font-weight:700}
+li{margin:0 0 12px}ol{padding-left:20px}
+</style>
+<h1>Sleeper <span>Pick</span></h1>
+<div id="app"><div class="panel"><h2>Name the one nobody else thinks of.</h2><p>7 anime and manga prompts, 25 seconds each. The rarer your answer, the higher you climb: up to 1,000 m a round, 7,000 m to the summit.</p></div></div>
+<script>
+// Answers per prompt: "Name/alias/alias" grouped by tier, most obvious first.
+const P=[
+["Name a member of the Straw Hat Pirates",["Monkey D Luffy/Luffy;Roronoa Zoro/Zoro","Nami;Sanji/Vinsmoke Sanji","Usopp;Tony Tony Chopper/Chopper;Nico Robin/Robin","Franky;Brook","Jinbe/Jimbei/Jinbei"]],
+["Name a member of the Akatsuki",["Itachi Uchiha/Itachi","Pain/Nagato;Obito Uchiha/Obito/Tobi;Deidara","Kisame Hoshigaki/Kisame;Sasori;Hidan;Konan","Kakuzu;Orochimaru","Zetsu/Black Zetsu/White Zetsu;Yahiko"]],
+["Name a Hashira from Demon Slayer",["Kyojuro Rengoku/Rengoku","Giyu Tomioka/Giyu;Shinobu Kocho/Shinobu","Tengen Uzui/Uzui/Tengen;Mitsuri Kanroji/Mitsuri;Muichiro Tokito/Muichiro","Sanemi Shinazugawa/Sanemi;Obanai Iguro/Obanai","Gyomei Himejima/Gyomei;Kanae Kocho/Kanae"]],
+["Name a Death Note character",["Light Yagami/Light/Kira;L/L Lawliet;Ryuk","Misa Amane/Misa;Near/Nate River","Mello;Soichiro Yagami/Soichiro;Rem","Teru Mikami/Mikami;Touta Matsuda/Matsuda;Watari;Naomi Misora","Sayu Yagami/Sayu;Raye Penber;Kiyomi Takada/Takada;Gelus;Shuichi Aizawa/Aizawa;Sidoh;Kyosuke Higuchi/Higuchi"]],
+["Name a sports anime or manga",["Haikyu;Kurokos Basketball/Kuroko no Basket;Blue Lock;Slam Dunk","Hajime no Ippo;Free","Yuri on Ice;Prince of Tennis;Ace of Diamond/Diamond no Ace;Eyeshield 21;Captain Tsubasa;Run with the Wind","Yowamushi Pedal;Ping Pong/Ping Pong the Animation;Major;Megalobox;Chihayafuru;Ashita no Joe","Cross Game;Touch;Ookiku Furikabutte/Big Windup;Aoashi;Giant Killing;Baby Steps;Days;Hanebado;Tsurune;Rokudenashi Blues;H2"]],
+["Name an isekai series",["Sword Art Online/SAO;Re Zero;That Time I Got Reincarnated as a Slime/Tensura","Mushoku Tensei;Konosuba;Overlord;No Game No Life","Rising of the Shield Hero/Shield Hero;Spirited Away","Log Horizon;Saga of Tanya the Evil/Youjo Senki;Inuyasha;Digimon;Ascendance of a Bookworm","The Twelve Kingdoms/Juuni Kokuki;Escaflowne/Vision of Escaflowne;Fushigi Yugi;Magic Knight Rayearth;Drifters;Grimgar;El Hazard;Aura Battler Dunbine/Dunbine"]],
+["Name a Studio Ghibli film",["Spirited Away;My Neighbor Totoro/Totoro","Howls Moving Castle;Princess Mononoke","Kikis Delivery Service;Ponyo;Grave of the Fireflies","Castle in the Sky/Laputa;The Wind Rises;Arrietty/The Secret World of Arrietty;The Boy and the Heron;Whisper of the Heart;The Cat Returns","Porco Rosso;Only Yesterday;Pom Poko;From Up on Poppy Hill;When Marnie Was There;The Tale of the Princess Kaguya/Princess Kaguya;Tales from Earthsea;My Neighbors the Yamadas;Ocean Waves;Earwig and the Witch"]],
+["Name a mecha anime",["Neon Genesis Evangelion/Evangelion;Gundam/Mobile Suit Gundam","Code Geass;Gurren Lagann;Darling in the Franxx","86/Eighty Six;Aldnoah Zero;Full Metal Panic","Macross;Eureka Seven;Voltron;The Big O/Big O","Patlabor;Mazinger Z;Getter Robo;VOTOMS/Armored Trooper Votoms;Gunbuster;RahXephon;Fafner;Gaogaigar;Ideon;SSSS Gridman"]],
+["Name a member of Class 1-A (My Hero Academia)",["Izuku Midoriya/Deku/Midoriya;Katsuki Bakugo/Bakugo;Shoto Todoroki/Todoroki","Ochaco Uraraka/Uraraka;Tenya Iida/Iida;Eijiro Kirishima/Kirishima","Tsuyu Asui/Tsuyu/Froppy;Denki Kaminari/Kaminari;Momo Yaoyorozu/Momo;Minoru Mineta/Mineta","Fumikage Tokoyami/Tokoyami;Kyoka Jiro/Jiro;Mina Ashido/Mina;Hanta Sero/Sero","Yuga Aoyama/Aoyama;Mashirao Ojiro/Ojiro;Toru Hagakure/Hagakure;Mezo Shoji/Shoji;Koji Koda/Koda;Rikido Sato/Sato"]],
+["Name a Jujutsu Kaisen character",["Satoru Gojo/Gojo;Yuji Itadori/Itadori/Yuji;Ryomen Sukuna/Sukuna","Megumi Fushiguro/Megumi;Nobara Kugisaki/Nobara;Toji Fushiguro/Toji","Kento Nanami/Nanami;Suguru Geto/Geto;Maki Zenin/Maki;Aoi Todo/Todo;Yuta Okkotsu/Yuta","Toge Inumaki/Inumaki;Panda;Mahito;Choso;Jogo;Shoko Ieiri/Shoko","Mei Mei;Kokichi Muta/Mechamaru;Kasumi Miwa/Miwa;Hiromi Higuruma/Higuruma;Hajime Kashimo/Kashimo;Fumihiko Takaba/Takaba;Utahime Iori/Utahime;Atsuya Kusakabe/Kusakabe"]],
+["Name an Attack on Titan character",["Eren Yeager/Eren;Levi/Levi Ackerman;Mikasa Ackerman/Mikasa","Armin Arlert/Armin;Erwin Smith/Erwin;Reiner Braun/Reiner","Sasha Braus/Sasha;Hange Zoe/Hange/Hanji;Annie Leonhart/Annie;Jean Kirstein/Jean;Zeke Yeager/Zeke","Historia Reiss/Historia;Connie Springer/Connie;Bertholdt Hoover/Bertholdt;Ymir;Gabi Braun/Gabi;Falco Grice/Falco","Petra Ral/Petra;Marco Bodt/Marco;Hannes;Pieck Finger/Pieck;Porco Galliard;Kenny Ackerman/Kenny;Floch/Floch Forster;Moblit;Onyankopon;Yelena;Dot Pixis/Pixis"]],
+["Name a Hunter x Hunter character",["Gon Freecss/Gon;Killua Zoldyck/Killua","Hisoka;Kurapika;Leorio","Meruem;Chrollo Lucilfer/Chrollo;Isaac Netero/Netero","Illumi Zoldyck/Illumi;Neferpitou/Pitou;Biscuit Krueger/Biscuit/Bisky;Komugi;Feitan","Ging Freecss/Ging;Kite;Shalnark;Machi;Phinks;Nobunaga;Knuckle;Shoot;Palm;Morel;Knov;Alluka;Kalluto;Pariston;Tonpa;Wing;Zushi;Uvogin;Pakunoda;Shizuku"]],
+["Name a manga serialised in Weekly Shonen Jump",["Naruto;One Piece;Dragon Ball","Bleach;Jujutsu Kaisen;My Hero Academia;Demon Slayer","Death Note;Hunter x Hunter;Chainsaw Man;Haikyu;Gintama","The Promised Neverland;Dr Stone;Black Clover;Slam Dunk;Yu Yu Hakusho;JoJos Bizarre Adventure/JoJo;Sakamoto Days;Assassination Classroom","Toriko;Bakuman;Nura;Beelzebub;Medaka Box;Psyren;Shaman King;Hikaru no Go;Rurouni Kenshin;Undead Unluck;Mashle;Kagurabachi;World Trigger;Kochikame;Dr Slump;Akane Banashi"]],
+["Name a romance anime or manga",["Toradora;Your Name;Kaguya Sama Love Is War/Kaguya Sama","Horimiya;Your Lie in April;Fruits Basket;My Dress Up Darling","Clannad;Golden Time;Maid Sama;Ouran High School Host Club/Ouran;Kimi ni Todoke","Nana;Wotakoi;Lovely Complex;Ao Haru Ride;Skip and Loafer;Tsuki ga Kirei","Maison Ikkoku;Paradise Kiss;Honey and Clover;His and Her Circumstances/Kare Kano;Sweat and Soap;Insomniacs After School;Emma"]],
+["Name an anime studio",["MAPPA;Ufotable;Studio Ghibli/Ghibli","Toei/Toei Animation;Kyoto Animation/KyoAni;Bones;Madhouse;Wit/Wit Studio","A-1 Pictures;Trigger;CloverWorks;Pierrot;Sunrise","Production IG;Shaft;JC Staff;David Production;TMS","Gainax;Science Saru;Doga Kobo;PA Works;Brains Base;Silver Link;Orange;Lerche;Feel;Satelight;Tatsunoko;Gonzo;Lidenfilms;Kinema Citrus;White Fox;8bit"]],
+["Name a Dragon Ball villain",["Frieza/Freeza;Cell;Majin Buu/Buu","Vegeta;Goku Black;Beerus","Broly;Raditz;Nappa;Jiren","Zamasu;King Piccolo/Piccolo;Android 17;Android 18;Hit;Captain Ginyu/Ginyu","Dabura;Babidi;Cooler;Turles;Janemba;Garlic Jr;Moro;Granolah;Android 19;Dr Gero;Zarbon;Dodoria;Tao Pai Pai/Mercenary Tao;Emperor Pilaf/Pilaf;Baby;Omega Shenron;Hirudegarn"]],
+["Name a fantasy anime",["Frieren;Fairy Tail;Attack on Titan","Re Zero;Black Clover;Fullmetal Alchemist/Fullmetal Alchemist Brotherhood;The Seven Deadly Sins/Seven Deadly Sins","Mushoku Tensei;Made in Abyss;Delicious in Dungeon/Dungeon Meshi;Magi","Berserk;Akame ga Kill;Goblin Slayer;Witch Hat Atelier;Ranking of Kings","Record of Lodoss War;Slayers;The Twelve Kingdoms;Moribito;Scrapped Princess;Claymore;Spice and Wolf;Utawarerumono"]],
+["Name a psychological or thriller anime",["Death Note","Steins Gate;Tokyo Ghoul;Code Geass","Monster;The Promised Neverland;Erased/Boku dake ga Inai Machi;Future Diary/Mirai Nikki","Psycho Pass;Paranoia Agent;Classroom of the Elite;Terror in Resonance","Serial Experiments Lain/Lain;Perfect Blue;Texhnolyze;Kaiji;Shiki;Ergo Proxy;The Flowers of Evil/Aku no Hana;Boogiepop Phantom"]],
+["Name an anime scored 8.5 or higher on MyAnimeList",["Frieren;Fullmetal Alchemist Brotherhood/FMAB","Steins Gate;Hunter x Hunter;Attack on Titan","Gintama;Death Note;Code Geass;A Silent Voice;Your Name;Vinland Saga","Monster;Cowboy Bebop;Mob Psycho 100/Mob Psycho;Violet Evergarden;Made in Abyss;Kaguya Sama Love Is War/Kaguya Sama;Spirited Away","Legend of the Galactic Heroes/LOGH;March Comes in Like a Lion/3-gatsu no Lion;Clannad After Story;Mushishi;Gurren Lagann;Kingdom"]],
+["Name an anime that first aired from 2000 to 2009",["Naruto Shippuden;Death Note;Bleach","Fullmetal Alchemist Brotherhood;Fullmetal Alchemist;Code Geass;Fairy Tail","Inuyasha;Gurren Lagann;Toradora;Clannad;Soul Eater;Gintama","Elfen Lied;Samurai Champloo;Monster;Ouran High School Host Club/Ouran;K-On;Black Lagoon;Haruhi Suzumiya/The Melancholy of Haruhi Suzumiya","Mushishi;Planetes;Ergo Proxy;Paranoia Agent;Haibane Renmei;Kemonozume;Kaiba;Noein;Mononoke"]],
+["Name an anime that first aired from 2010 to 2015",["Attack on Titan;Hunter x Hunter;Sword Art Online/SAO","One Punch Man;Tokyo Ghoul;Steins Gate;Haikyu","No Game No Life;Noragami;Angel Beats;Your Lie in April;Madoka Magica/Puella Magi Madoka Magica;Akame ga Kill","Psycho Pass;Parasyte;Assassination Classroom;Kill la Kill;Magi;Blue Exorcist","Ping Pong the Animation/Ping Pong;Space Dandy;The Tatami Galaxy/Tatami Galaxy;Tsuritama;From the New World;Kids on the Slope;Gatchaman Crowds"]],
+["Name a character with white or silver hair",["Satoru Gojo/Gojo;Kakashi Hatake/Kakashi","Killua Zoldyck/Killua;Ken Kaneki/Kaneki;Frieren","Toshiro Hitsugaya/Hitsugaya;Jiraiya;Gintoki Sakata/Gintoki;Inuyasha","Sesshomaru;Emilia;Allen Walker;Griffith;Accelerator","Kaworu Nagisa/Kaworu;Shogo Makishima/Makishima;Nagi Seishiro/Nagi;Juuzou Suzuya/Juzo Suzuya;Elizabeth Liones;Tomoe"]],
+["Name a character with pink hair",["Sakura Haruno/Sakura;Anya Forger/Anya","Zero Two;Yuji Itadori/Itadori/Yuji;Natsu Dragneel/Natsu","Yuno Gasai/Yuno;Mitsuri Kanroji/Mitsuri;Madoka Kaname/Madoka","Saiki Kusuo/Kusuo Saiki/Saiki;Hitori Gotoh/Bocchi;Chika Fujiwara/Chika;Ram","Yachiru Kusajishi/Yachiru;Jewelry Bonney/Bonney;Perona;Yui Yuigahama/Yui;Nadeshiko Kagamihara/Nadeshiko;Euphemia;Szayelaporro"]],
+["Name a character with blue hair",["Rem;Aqua","Bulma;Rimuru Tempest/Rimuru;Rei Ayanami/Rei","Tetsuya Kuroko/Kuroko;Nagisa Shiota;Roxy Migurdia/Roxy;Kamina","Juvia Lockser/Juvia;Jellal Fernandes/Jellal;Esdeath;Grimmjow Jaegerjaquez/Grimmjow","Ami Mizuno/Sailor Mercury;Sayaka Miki/Sayaka;Levy McGarden/Levy;Nefertari Vivi/Vivi;Wendy Marvell/Wendy"]],
+["Name a character with special or powerful eyes",["Sasuke Uchiha/Sasuke;Satoru Gojo/Gojo;Itachi Uchiha/Itachi","Lelouch Lamperouge/Lelouch;Kakashi Hatake/Kakashi","Kurapika;Hinata Hyuga/Hinata;Ken Kaneki/Kaneki;Madara Uchiha/Madara","Neji Hyuga/Neji;Ciel Phantomhive/Ciel;Misa Amane/Misa;Nagato/Pain;Seijuro Akashi/Akashi","Shiki Ryougi/Shiki;Allen Walker;Shisui Uchiha/Shisui;Ai Hoshino;Yoichi Isagi/Isagi"]],
+["Name a character from Frieren",["Frieren;Fern;Stark","Himmel;Heiter;Eisen","Sein;Ubel;Serie;Flamme","Aura;Denken;Land;Wirbel","Kanne;Lawine;Methode;Laufen;Richter;Genau;Sense;Lugner;Linie;Qual;Kraft"]],
+["Name a character from Spy x Family",["Anya Forger/Anya;Loid Forger/Loid;Yor Forger/Yor","Bond Forger/Bond;Damian Desmond/Damian","Becky Blackbell/Becky;Yuri Briar/Yuri","Franky Franklin/Franky;Sylvia Sherwood/Sylvia;Fiona Frost/Fiona/Nightfall","Henry Henderson/Henderson;Donovan Desmond/Donovan;Emile Elman/Emile;Ewen Egeburg/Ewen;Martha Marriott/Martha;Camilla;Dominic"]],
+["Name a character from Chainsaw Man",["Denji;Makima;Power","Aki Hayakawa/Aki;Pochita","Reze;Kobeni Higashiyama/Kobeni;Himeno","Kishibe;Angel Devil/Angel;Beam;Asa Mitaka/Asa;Yoru","Nayuta;Quanxi;Violence Devil/Violence/Galgali;Hirokazu Arai/Arai;Santa Claus;Katana Man;Akane Sawatari/Sawatari;Hirofumi Yoshida/Yoshida"]]
+];
+const T=[["SAFE STEP",100],["NICE HOP",300],["BIG LEAP",550],["SKY DASH",750],["SLEEPER PICK!",1000]];
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"");
+const bank=p=>p[1].flatMap((g,t)=>g.split(";").map(a=>({n:a.split("/")[0],k:a.split("/").map(norm),t})));
+function near(a,b){if(Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<5||/\d/.test(a+b))return false;let i=0;while(a[i]===b[i]&&i<a.length)i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)}
+const find=(p,s)=>{const x=norm(s),B=bank(p);return B.find(e=>e.k.includes(x))||B.find(e=>e.k.some(k=>near(k,x)))};
+function pick(seed){let a=seed;const r=()=>(a=(a*48271)%2147483647)/2147483647;r();r();const i=P.map((_,n)=>n);for(let n=i.length-1;n>0;n--){const j=Math.floor(r()*(n+1));[i[n],i[j]]=[i[j],i[n]]}return i.slice(0,7)}
+const today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const $=i=>document.getElementById(i);let S=null,tick=null;
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const SKY=["#ee8a5b","#5aa9e6","#3b6fd1","#3d3a8c","#1c1a4a","#0c0b24","#050410","#2a0a3a"];
+const hero='<svg id="hero" viewBox="0 0 60 80" aria-hidden="true"><ellipse id="aura" cx="30" cy="45" rx="27" ry="34"/><g stroke="#17151c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M28 36Q8 34 3 50Q17 44 28 45Z" fill="#e0336b"/><path d="M25 55L20 72M35 55L41 70" fill="none" stroke-width="6"/><path d="M22 36h16l2 21H20Z" fill="#35b6a6"/><circle cx="30" cy="24" r="12" fill="#ffd9b8"/><path d="M17 24L15 11l9 3 5-9 6 8 11-2-4 9 2 6-9-7-10 1Z" fill="#3a2a55"/></g></svg>';
+const scene=(m,word)=>`<div id="sky"><div id="stars"></div><div id="tower"></div><div id="lines"></div>${hero}<div id="alt">${m.toLocaleString()} m</div><div id="slam">${word||""}</div></div>`;
+const paint=m=>{$("sky").style.backgroundColor=SKY[Math.min(7,Math.floor(m/1000))];$("stars").style.opacity=m>=4000?1:m>=3000?.4:0};
+const alt=n=>S.res.slice(0,n).reduce((a,r)=>a+pts(r),0);
+let raf=0;
+function climb(from,to){cancelAnimationFrame(raf);const el=$("sky"),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(to===from||calm){$("alt").textContent=to.toLocaleString()+" m";paint(to);return}
+el.classList.add("moving");paint(to);const t0=performance.now(),dur=900+(to-from);
+const f=t=>{const k=Math.min(1,(t-t0)/dur);if(!el.isConnected)return;$("alt").textContent=Math.round(from+(to-from)*(1-(1-k)**3)).toLocaleString()+" m";if(k<1)raf=requestAnimationFrame(f);else el.classList.remove("moving")};raf=requestAnimationFrame(f)}
+function home(){clearInterval(tick);S=null;const b=store("spm"+today());
+$("app").innerHTML=`<div class="panel"><h2>Name the one nobody else thinks of.</h2><p>7 anime and manga prompts, 25 seconds each. The rarer your answer, the higher you climb: up to 1,000 m a round, 7,000 m to the summit.</p>${b?`<p>Today's first climb: <b>${+b}</b> m</p>`:""}<button class="go" id="d">Play today's set</button><button id="r">Random practice</button></div><small>Ratings are from late 2026. Rarity is a hand-set estimate, not real player data. Answer lists aren't complete. Some answers may spoil character roles.</small>`;
+$("d").onclick=()=>start(true);$("r").onclick=()=>start(false)}
+function start(daily){S={daily,date:today(),q:pick(daily?today():1+Math.floor(Math.random()*1e8)),i:0,res:[],end:0};ask()}
+function ask(){clearInterval(tick);if(S.i>=7)return done();const p=P[S.q[S.i]];if(!S.end)S.end=Date.now()+25000;
+$("app").innerHTML=`<div class="row mute"><span>Prompt ${S.i+1} of 7</span><span id="sec"></span></div><div id="bar"><div id="fill"></div></div>${scene(alt(S.i))}<div class="panel"><h2>${p[0]}</h2><form id="f"><input id="a" autocomplete="off" autocapitalize="words" placeholder="Your answer"><button class="go">Lock it in</button></form><p id="msg" aria-live="polite"></p></div><button id="s">Skip</button>`;
+$("f").onsubmit=e=>{e.preventDefault();const v=$("a").value;if(!norm(v))return;const hit=find(p,v);if(hit)reveal(hit);else $("msg").textContent=`"${v}" isn't on my list. Try another!`};
+paint(alt(S.i));$("s").onclick=()=>reveal(null);$("a").focus();
+const step=()=>{const l=Math.max(0,S.end-Date.now());$("sec").textContent=Math.ceil(l/1000)+"s";$("fill").style.width=l/250+"%";$("sky").classList.toggle("low",l<7000);if(!l)reveal(null)};tick=setInterval(step,100);step()}
+function reveal(hit){clearInterval(tick);const p=P[S.q[S.i]];S.res.push(hit?{n:hit.n,t:hit.t}:null);S.i++;S.end=0;show(p,S.res[S.i-1])}
+function show(p,r){const top=bank(p).filter(e=>e.t===4&&(!r||e.n!==r.n));const eg=top[Math.floor(Math.random()*top.length)];const to=alt(S.i),from=to-pts(r);
+$("app").innerHTML=`${scene(from,r?T[r.t][0]:"STUCK!")}<div class="panel"><small>${p[0]}</small><h2>${r?r.n:"No answer"} · +${pts(r)} m</h2>${eg?`<p class="mute">A 1,000 m answer: ${eg.n}</p>`:""}<button class="go" id="n">${S.i<7?"Next floor":"See results"}</button></div>`;
+paint(from);$("slam").className="on";if(r&&r.t===4)$("sky").classList.add("gold");$("sky").offsetWidth;climb(from,to);
+$("n").onclick=ask}
+const pts=r=>r?T[r.t][1]:0;
+function done(){const s=S.res.reduce((a,r)=>a+pts(r),0);const rank=s>=5500?"Summit Legend":s>=4000?"Stargazer":s>=2500?"Cloud Walker":"Ground Floor";
+if(S.daily&&!store("spm"+S.date))store("spm"+S.date,s);
+const share=`Sleeper Pick ${S.daily?S.date:"practice"}: ${s} m\n`+S.res.map(r=>r?["⬜","🟩","🟦","🟪","🟨"][r.t]:"⬛").join("");
+$("app").innerHTML=`${scene(0,s>=5500?"SUMMIT!":"")}<div class="panel"><h1><span>${s.toLocaleString()}</span> / 7,000 m</h1><h2>${rank}</h2><ol>${S.res.map((r,i)=>`<li><small>${P[S.q[i]][0]}</small><br><b>${r?r.n:"No answer"}</b> +${pts(r)} m</li>`).join("")}</ol><button class="go" id="c">Copy result</button><button id="h">Back to start</button></div>`;
+paint(0);$("slam").className="on";$("sky").offsetWidth;climb(0,s);$("h").onclick=home;$("c").onclick=()=>navigator.clipboard.writeText(share).then(()=>$("c").textContent="Copied!").catch(()=>$("c").textContent=share)}
+function boot(d){if(d&&d.q){S=d;if(S.i&&!S.end&&S.res.length===S.i&&S.i<=7)show(P[S.q[S.i-1]],S.res[S.i-1]);else ask()}else home()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script></main></body></html>
